@@ -1,8 +1,4 @@
 # Planta El Pollito Casero
 
-- `el-pollito-casero-anteproyecto.html`: anteproyecto mejorado. Es un único archivo que abre sin conexión y trae incorporados Three.js r147, las tipografías Source Sans 3 y DM Serif Display, y el logo vectorial.
-  Para usarlo, abrilo con doble clic en Chrome, Edge o Firefox. No necesita servidor.
-- `plano-ampliacion-original.html`: el anteproyecto original, sin cambios.
-- `disenador-planta.html`: diseñador editable, para mover, girar y agregar elementos.
-- `fuente-anteproyecto/`: fuentes del anteproyecto mejorado. `build.py` toma la geometría del original, le aplica las correcciones y genera el HTML final.
-- `datos/`: diseños en JSON, lámina A3 y capturas.
+- `plano-ampliacion-original.html`: el plano 2D/3D del anteproyecto, sin cambios.
+- `disenador-planta.html`: diseñador editable. Permite agregar, mover, girar y cambiar las medidas de cámaras, salones, balanzas, máquinas de faena, calles, camiones y personal, ampliar el predio, ver el resultado en 3D, guardar diseños y exportar PNG o JSON.
