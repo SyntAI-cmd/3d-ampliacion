@@ -214,7 +214,13 @@ const Vista3D = (() => {
   }
 
   /* ---------- árboles instanciados ---------- */
-  const arboles = [];
+  const arboles = [], aves = [];
+  function avesVolcar() {
+    if (!aves.length) return;
+    const im = new T3.InstancedMesh(new T3.SphereGeometry(1, 10, 8), S1('#f3e9dc', { roughness: .7 }), aves.length), M4 = new T3.Matrix4(), q = new T3.Quaternion();
+    aves.forEach((v, i) => { M4.compose(v, q, new T3.Vector3(.16, .26, .14)); im.setMatrixAt(i, M4); });
+    im.castShadow = true; G.base.add(im); aves.length = 0;
+  }
   function arbolesVolcar() {
     if (!arboles.length) return;
     const tr = new T3.InstancedMesh(new T3.CylinderGeometry(.07, .13, 1, 6), mat.tronco, arboles.length);
@@ -271,6 +277,7 @@ const Vista3D = (() => {
       } else {
         caja(g, 0, 0, w, h, -.1, .16 + eps, mat.asfalto, 2);
         const z = .06 + eps;
+        if (tp === 'calle') for (let x = -w / 2 + 6; x < w / 2 - 3; x += 25) { cil(g, x, h / 2 + .7, 0, 8, .09, mat.estr, .06, 8); barra(g, [x, h / 2 + .7, 7.9], [x, h / 2 - 1.3, 8.1], .04, mat.estr); caja(g, x, h / 2 - 1.4, .3, .7, 8.04, .1, mat.luz, 0); }
         if (tp === 'calle') { for (let x = -w / 2 + 1; x < w / 2 - 3; x += 6) caja(g, x + 1.5, 0, 3, .14, z, .012, mat.linea, 2); caja(g, 0, -h / 2 + .3, w, .12, z, .012, mat.linea, 2); caja(g, 0, h / 2 - .3, w, .12, z, .012, mat.linea, 2); caja(g, 0, -h / 2 - .1, w, .2, -.05, .2, mat.gris, 3); caja(g, 0, h / 2 + .1, w, .2, -.05, .2, mat.gris, 3); }
         if (tp === 'estacionamiento') for (let x = -w / 2; x <= w / 2 + .01; x += 2.5) caja(g, x, -.3, .1, h - .6, z, .012, mat.linea, 2);
       }
@@ -291,7 +298,18 @@ const Vista3D = (() => {
           caja(g, cx, cy, horiz ? L : .12, horiz ? .12 : L, 0, .1, mat.estr); caja(g, cx, cy, horiz ? L + .1 : .14, horiz ? .14 : L + .1, alto - .25, .25, mat.oscuro);
         };
         pano(0, -h / 2, w, true); pano(0, h / 2, w, true); pano(-w / 2, 0, h, false); pano(w / 2, 0, h, false);
-        for (let x = -w / 2 + 2; x < w / 2 - 1.5; x += 3.2) for (let y = -h / 2 + 2; y < h / 2 - 1.5; y += 3.4) { caja(g, x, y, 1.6, .8, .72, .04, mat.madOf); caja(g, x, y - .7, .45, .45, .45, .06, mat.negro); }
+        /* interior: puestos de trabajo, sala de reuniones con tabique vidriado y plantas */
+        const sala = Math.min(6, w * .3);
+        caja(g, w / 2 - sala, 0, .06, h - .4, .02, alto - .3, mat.vidrioC, 0); caja(g, w / 2 - sala / 2, 0, sala * .55, Math.min(3.2, h * .35), .72, .05, mat.madOf);
+        for (let y = -1; y <= 1; y += 2) for (let i = 0; i < 3; i++) cil(g, w / 2 - sala / 2 - sala * .22 + i * sala * .22, y * Math.min(2.1, h * .22), .02, .5, .22, mat.negro, .2, 10);
+        for (let x = -w / 2 + 1.8; x < w / 2 - sala - 1.2; x += 3.4) for (let y = -h / 2 + 1.8; y < h / 2 - 1.2; y += 3) {
+          caja(g, x, y, 1.6, .8, .72, .04, mat.madOf); [[-.65, -.33], [.65, -.33], [-.65, .33], [.65, .33]].forEach(([a, b2]) => caja(g, x + a, y + b2, .04, .04, 0, .72, mat.gris, 0));
+          caja(g, x, y + .25, .55, .04, .76, .34, mat.negro); caja(g, x, y + .25, .06, .06, .76, .12, mat.gris, 0); cil(g, x, y - .62, .42, .48, .22, mat.estr, .22, 12); cil(g, x, y - .62, .05, .42, .03, mat.gris, .03, 6); cil(g, x, y - .62, 0, .05, .25, mat.gris, .25, 5); caja(g, x, y - .82, .4, .05, .5, .42, mat.estr);
+        }
+        [[-w / 2 + .6, -h / 2 + .6], [-w / 2 + .6, h / 2 - .6], [w / 2 - sala - .6, h / 2 - .6]].forEach(([x, y]) => { cil(g, x, y, 0, .45, .22, mat.blanco, .18, 12); const pl = new T3.Mesh(new T3.IcosahedronGeometry(.42, 0), S1('#4f7a35', { flatShading: true })); pl.position.set(x, .85, y); pl.castShadow = true; g.add(pl); });
+        /* alero perimetral y parasoles horizontales en las fachadas largas */
+        caja(tg, 0, 0, w + 1.6, h + 1.6, alto + .02, .18, mat.blanco); caja(tg, 0, -h / 2 - .8, w + 1.6, .08, alto - .1, .32, mat.rojo, 1); caja(tg, 0, h / 2 + .8, w + 1.6, .08, alto - .1, .32, mat.rojo, 1);
+        for (const sg of [-1, 1]) for (let z = 1.2; z < alto - .3; z += .55) caja(g, 0, sg * (h / 2 + .32), w, .5, z, .04, mat.acero, 1);
         caja(tg, 0, 0, w + .2, h + .2, alto, .2, mat.cubierta); [[0, -h / 2, w + .3, .14], [0, h / 2, w + .3, .14], [-w / 2, 0, .14, h + .3], [w / 2, 0, .14, h + .3]].forEach(([a, b2, ww, hh]) => caja(tg, a, b2, ww, hh, alto + .2, .35, mat.oscuro));
         return { g, tg, ofi: true };
       }
@@ -306,7 +324,11 @@ const Vista3D = (() => {
       if (tp === 'oficina' || tp === 'garita') { caja(g, 0, -h / 2 + e / 2, w * .86, e + .04, 1.1, 1.4, mat.vidrio); caja(g, 0, h / 2 - e / 2, w * .86, e + .04, 1.1, 1.4, mat.vidrio); }
       if (camara) { for (let x = -w / 2 + 1; x < w / 2 - .5; x += 2.2) caja(g, x, -h / 2 + e + .02, .08, .02, .1, aW - .3, mat.gris, 0); }
       if (tp === 'vestuario') for (let x = -w / 2 + 1; x < w / 2 - .6; x += 1.2) caja(g, x, -h / 2 + .45, .5, .7, 0, .45, mat.blanco);
-      if (!techoBajo) { caja(tg, 0, 0, w + .3, h + .3, aW + .12, .14, mat.cubierta); caja(tg, 0, 0, w + .1, h + .1, aW + .02, .1, mat.blanco); }
+      if (!techoBajo) {
+        caja(tg, 0, 0, w + .3, h + .3, aW + .12, .14, mat.cubierta); caja(tg, 0, 0, w + .1, h + .1, aW + .02, .1, mat.blanco);
+        if (w * h > 150 && !camara) { const lg = w >= h, L = lg ? w : h, n = Math.floor(L / 7); for (let i = 0; i < n; i++) { const a = -L / 2 + 3.5 + i * 7; caja(tg, lg ? a : 0, lg ? 0 : a, lg ? 1.2 : (w * .7), lg ? (h * .7) : 1.2, aW + .26, .08, mat.vidrio, 0); } }
+        caja(tg, 0, -h / 2, w + .32, .14, aW + .26, .45, mat.estr, 1); caja(tg, 0, h / 2, w + .32, .14, aW + .26, .45, mat.estr, 1); caja(tg, -w / 2, 0, .14, h + .32, aW + .26, .45, mat.estr, 1); caja(tg, w / 2, 0, .14, h + .32, aW + .26, .45, mat.estr, 1);
+      }
       return { g, tg };
     }
     switch (tp) {
@@ -364,20 +386,57 @@ const Vista3D = (() => {
       }
       case 'noria': {
         const zr = z0 || 2.4; caja(g, 0, 0, w, .1, zr, .12, mat.acero);
-        for (let x = -w / 2 + .3; x < w / 2; x += .6) barra(g, [x, 0, zr], [x, 0, zr - .55], .012, mat.acero);
+        g.updateMatrixWorld(true);
+        for (let x = -w / 2 + .3; x < w / 2; x += .6) { barra(g, [x, 0, zr], [x, 0, zr - .55], .012, mat.acero); if (/sucia|colgado|eviscer|enfri/i.test(o.nombre || '') || true) aves.push(new T3.Vector3(x, zr - .85, 0).applyMatrix4(g.matrixWorld)); }
         for (let x = -w / 2 + .5; x <= w / 2; x += 3) { barra(g, [x, 0, 0], [x, 0, zr + .12], .05, mat.acero); caja(g, x, 0, .3, .3, 0, .04, mat.acero); }
         return { g };
       }
-      case 'escaldador': caja(g, 0, 0, w, h, 0, alto, mat.acero); caja(g, 0, 0, w - .2, h - .2, alto - .08, .1, mat.agua, 0); caja(g, w / 2 - .3, 0, .5, h, alto, .6, mat.acero); return { g };
-      case 'desplumadora': caja(g, 0, 0, w, h, .4, alto - .4, mat.acero); for (let x = -w / 2 + .45; x < w / 2 - .2; x += .7) cilH(g, x - .25, x + .25, -h / 2 - .02, alto * .55, .22, mat.gris); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => caja(g, a * (w / 2 - .1), b * (h / 2 - .1), .1, .1, 0, .4, mat.acero)); return { g };
-      case 'chiller': { const r = Math.min(h, alto) / 2; cilH(g, -w / 2, w / 2, 0, r + .25, r, mat.acero, 24); [-w / 3, 0, w / 3].forEach(x => caja(g, x, 0, .15, h * .8, 0, .3, mat.acero)); caja(g, w / 2 + .05, 0, .3, .6, r * 1.2, .6, S1(col)); return { g }; }
-      case 'tunel_lavado': caja(g, 0, 0, w, h, .3, alto - .3, mat.acero); caja(g, -w / 2 - .02, 0, .02, h * .7, .9, alto * .4, mat.negro, 0); caja(g, w / 2 + .02, 0, .02, h * .7, .9, alto * .4, mat.negro, 0); caja(g, 0, 0, w + 3, h * .6, .85, .06, mat.acero); for (let x = -w / 2 - 1.2; x < w / 2 + 1.5; x += 2) cajon(g, x, 0, .91, '#2463a8'); return { g };
+      case 'escaldador': { /* tanque de inmersión con campana de vapor */
+        caja(g, 0, 0, w, h, .25, alto - .25, mat.acero); caja(g, 0, 0, w - .25, h - .25, alto - .1, .06, mat.agua, 0);
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b2]) => caja(g, a * (w / 2 - .15), b2 * (h / 2 - .15), .12, .12, 0, .25, mat.acero));
+        caja(g, 0, 0, w + .3, h + .3, alto + 1.4, .08, mat.acero); for (const a of [-1, 1]) caja(g, a * (w / 2 + .1), 0, .05, h + .3, alto + .6, .8, mat.acero, 0);
+        cil(g, w / 2 - .6, 0, alto + 1.48, alto + 3.2, .22, mat.acero); caja(g, -w / 2 - .25, 0, .4, .7, .6, 1.3, mat.gris);
+        return { g };
+      }
+      case 'aturdidor': caja(g, 0, 0, w, h * .55, .7, .45, mat.acero); caja(g, 0, 0, w - .1, h * .45, 1.1, .05, mat.agua, 0); caja(g, 0, h * .4, w * .5, .35, 0, 1.7, mat.gris); cil(g, w * .15, h * .4 + .18, 1.5, 1.58, .05, mat.rojo); [-1, 1].forEach(a => caja(g, a * (w / 2 - .1), 0, .08, h * .5, 0, .7, mat.acero)); return { g };
+      case 'desangrado': caja(g, 0, 0, w, h, 0, .9, mat.acero); caja(g, 0, 0, w - .2, h - .25, .9, .02, S1('#5a0f12', { roughness: .25 }), 0); caja(g, 0, 0, w, .05, .9, 1.4, mat.acero, 0); cil(g, w / 2 - .3, h / 2 + .4, 0, 1.1, .35, mat.acero); return { g };
+      case 'desplumadora': for (const a of [-1, 1]) { caja(g, 0, a * (h / 2 - .25), w, .5, .4, alto - .4, mat.acero); for (let x = -w / 2 + .4; x < w / 2 - .2; x += .55) for (let z = .7; z < alto - .3; z += .5) { const dd = cil(g, x, a * (h / 2 - .52), 0, .06, .2, mat.goma, .2, 12); dd.position.y = z; dd.rotation.x = Math.PI / 2; } } caja(g, 0, 0, w + .1, h + .1, alto, .12, mat.acero); if (0) for (let x = -w / 2 + .45; x < w / 2 - .2; x += .7) cilH(g, x - .25, x + .25, -h / 2 - .02, alto * .55, .22, mat.gris); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => caja(g, a * (w / 2 - .1), b * (h / 2 - .1), .1, .1, 0, .4, mat.acero)); return { g };
+      case 'chiller': { /* enfriador por inmersión: tanque en U con sinfín, motorreductor y descarga */
+        const r = Math.min(h, alto) / 2, zc = r + .35;
+        cilH(g, -w / 2, w / 2, 0, zc, r, mat.acero, 28); caja(g, 0, 0, w, h * .9, zc, .06, mat.agua, 0);
+        for (let x = -w / 2 + .5; x < w / 2; x += 1.2) { caja(g, x, -r * .8, .1, .1, 0, zc, mat.acero); caja(g, x, r * .8, .1, .1, 0, zc, mat.acero); }
+        cilH(g, -w / 2 - .5, w / 2 + .2, 0, zc, .07, mat.gris, 10);
+        caja(g, -w / 2 - .45, 0, .5, .45, zc - .25, .5, mat.azul); cil(g, -w / 2 - .45, -.3, zc - .1, zc + .15, .18, mat.azul, .18, 14).rotation.x = Math.PI / 2;
+        const ch = caja(g, w / 2 + .5, 0, 1.2, .7, zc + .2, .08, mat.acero); ch.rotation.z = -.5;
+        return { g };
+      }
+      case 'tunel_lavado': for (const a of [-1, 1]) for (let y = -h * .3; y <= h * .3; y += h * .15) caja(g, a * (w / 2 + .03), y, .02, h * .13, .95, alto * .42, S1('#cfe4ee', { transparent: true, opacity: .45, depthWrite: false }), 0); cil(g, -w / 4, -h / 2 - .1, alto, alto + .9, .12, mat.acero); caja(g, 0, 0, w, h, .3, alto - .3, mat.acero); caja(g, -w / 2 - .02, 0, .02, h * .7, .9, alto * .4, mat.negro, 0); caja(g, w / 2 + .02, 0, .02, h * .7, .9, alto * .4, mat.negro, 0); caja(g, 0, 0, w + 3, h * .6, .85, .06, mat.acero); for (let x = -w / 2 - 1.2; x < w / 2 + 1.5; x += 2) cajon(g, x, 0, .91, '#2463a8'); return { g };
       case 'evaporador': { const zz = Math.max(z0, 2.8); caja(g, 0, 0, w, h, zz, alto, mat.blanco); for (let x = -w / 2 + h / 2; x < w / 2; x += h * 1.05) { const f = cil(g, x, -h / 2 - .01, 0, .03, h * .35, mat.negro); f.position.y = zz + alto / 2; f.rotation.x = Math.PI / 2; } return { g }; }
-      case 'compresor': caja(g, 0, 0, w, h, 0, alto, mat.blanco); for (let x = -w / 2 + h / 2; x < w / 2; x += h) cil(g, x, 0, alto, alto + .05, h * .38, mat.negro); return { g };
-      case 'caldera': { const r = Math.min(w, h) / 2; cil(g, 0, 0, 0, alto, r, S1('#c9302c', { roughness: .45, metalness: .3 }), r, 24); cil(g, 0, 0, alto, alto + 3.5, .18, mat.acero); return { g }; }
-      case 'tanque': { const r = Math.min(w, h) / 2; cil(g, 0, 0, 0, alto, r, mat.blanco, r, 28); cil(g, 0, 0, alto, alto + .3, r * .2, mat.gris, r, 28); return { g }; }
-      case 'mesa': caja(g, 0, 0, w, h, .84, .05, mat.acero); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => caja(g, a * (w / 2 - .06), b * (h / 2 - .06), .05, .05, 0, .84, mat.acero)); cajon(g, -w / 4, 0, .89, '#eceff0'); cajon(g, w / 4, 0, .89, BRAND.rojo); return { g };
-      case 'cinta': caja(g, 0, 0, w, h, .82, .06, mat.negro); caja(g, 0, -h / 2, w, .05, .7, .2, mat.acero); caja(g, 0, h / 2, w, .05, .7, .2, mat.acero); for (let x = -w / 2 + .2; x < w / 2; x += 1.5) caja(g, x, 0, .06, h, 0, .72, mat.acero); return { g };
+      case 'compresor': caja(g, 0, 0, w + .6, h + .6, 0, .15, mat.horm); caja(g, 0, 0, w, h, .15, alto - .15, mat.blanco); for (let y = -h / 2 + .15; y < h / 2; y += .12) caja(g, 0, y, w - .1, .02, .3, alto * .6, mat.gris, 0); for (let x = -w / 2 + h / 2; x < w / 2; x += h) { cil(g, x, 0, alto, alto + .08, h * .4, mat.negro, h * .4, 20); cil(g, x, 0, alto + .08, alto + .12, .08, mat.gris); } return { g };
+      case 'caldera': { /* caldera humotubular horizontal con quemador y chimenea */
+        const L = Math.max(w, h), r = Math.min(w, h) / 2 * .8, lg = w >= h;
+        const cuerpo = cilH(g, -L / 2 + .4, L / 2, 0, r + .4, r, S1('#c9302c', { roughness: .45, metalness: .3 }), 28); if (!lg) { cuerpo.rotation.set(Math.PI / 2, 0, 0); cuerpo.position.set(0, r + .4, .2); }
+        caja(g, lg ? -L / 2 + .2 : 0, lg ? 0 : -L / 2 + .2, lg ? .5 : r * 1.4, lg ? r * 1.4 : .5, .2, r * 1.6, mat.gris);
+        [-1, 1].forEach(a => caja(g, lg ? a * L / 3 : 0, lg ? 0 : a * L / 3, lg ? .2 : r * 1.6, lg ? r * 1.6 : .2, 0, .45, mat.estr));
+        cil(g, lg ? L / 2 - .5 : 0, lg ? 0 : L / 2 - .5, r * 2 + .3, r * 2 + 6, .22, mat.acero, .22, 14);
+        return { g };
+      }
+      case 'tanque': { const r = Math.min(w, h) / 2;
+        if (alto > 6) { /* tanque elevado sobre torre metálica */
+          const zt = alto - 3; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b2]) => cil(g, a * r * .7, b2 * r * .7, 0, zt, .1, mat.estr, .1, 8));
+          for (let z = 2; z < zt; z += 2.5) [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]].forEach(([a, b2, c2, d2]) => barra(g, [a * r * .7, b2 * r * .7, z], [c2 * r * .7, d2 * r * .7, z + 2.4], .03, mat.estr));
+          cil(g, 0, 0, zt, alto, r, mat.blanco, r, 28); cil(g, 0, 0, alto, alto + .5, .1, mat.gris, r, 28); caja(g, r * .7 + .2, 0, .05, .4, 0, alto, mat.gris, 0);
+        } else { cil(g, 0, 0, 0, alto, r, mat.blanco, r, 28); cil(g, 0, 0, alto, alto + .3, r * .2, mat.gris, r, 28); }
+        return { g }; }
+      case 'pileta': { const e = .25; caja(g, 0, 0, w, h, -.4, .3, mat.horm); [[0, -h / 2 + e / 2, w, e], [0, h / 2 - e / 2, w, e], [-w / 2 + e / 2, 0, e, h], [w / 2 - e / 2, 0, e, h]].forEach(([a, b2, ww, hh]) => caja(g, a, b2, ww, hh, 0, alto, mat.horm)); caja(g, 0, 0, w - 2 * e, h - 2 * e, 0, alto - .25, S1('#56786a', { roughness: .15, metalness: .1 }), 2);
+        for (let x = -w / 2; x <= w / 2 + .01; x += w / 4) cil(g, x, -h / 2, alto, alto + 1, .025, mat.amar, .025, 6); barra(g, [-w / 2, -h / 2, alto + 1], [w / 2, -h / 2, alto + 1], .025, mat.amar); return { g }; }
+      case 'arco': { /* pórtico de desinfección de vehículos con picos aspersores */
+        [-1, 1].forEach(a => { caja(g, a * w / 2, 0, .25, .25, 0, alto, mat.acero); for (let z = .6; z < alto; z += .7) { const pz = new T3.Mesh(new T3.SphereGeometry(.06, 8, 6), mat.negro); pz.position.set(a * (w / 2 - .18), z, 0); g.add(pz); } });
+        caja(g, 0, 0, w + .25, .3, alto, .3, mat.acero); cartelTxt(g, 0, -.16, alto + .15, Math.min(w, 3.4), .32, 'DESINFECCIÓN', '#ffffff', '#0c7a84', Math.PI);
+        caja(g, 0, 0, w, h * 2.5, .01, .03, S1('#3a6f7a', { roughness: .2 }), 2);
+        return { g }; }
+      case 'mesa': caja(g, 0, 0, w, h, .84, .05, mat.acero); caja(g, 0, 0, w - .1, h - .1, .2, .03, mat.acero, 0); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => caja(g, a * (w / 2 - .06), b * (h / 2 - .06), .05, .05, 0, .84, mat.acero)); cajon(g, -w / 4, 0, .89, '#eceff0'); cajon(g, w / 4, 0, .89, BRAND.rojo); return { g };
+      case 'cinta': for (let x = -w / 2 + .15; x < w / 2; x += .25) caja(g, x, 0, .05, h, .76, .05, mat.gris, 0); caja(g, 0, 0, w, h, .82, .06, mat.negro); caja(g, 0, -h / 2, w, .05, .7, .2, mat.acero); caja(g, 0, h / 2, w, .05, .7, .2, mat.acero); for (let x = -w / 2 + .2; x < w / 2; x += 1.5) caja(g, x, 0, .06, h, 0, .72, mat.acero); return { g };
       case 'lavamanos': caja(g, 0, 0, w, h, .8, .2, mat.acero); caja(g, 0, 0, .1, .1, 0, .8, mat.acero); return { g };
       case 'balanza': case 'balanza_mesa': {
         if (tp === 'balanza') { caja(g, 0, 0, w + .2, h + .2, 0, .03, mat.lineaA, 2); caja(g, 0, 0, w, h, .02, .1, mat.acero); palletCarga(g, 0, 0, .12, 4, BRAND.rojo); }
@@ -405,7 +464,16 @@ const Vista3D = (() => {
         if (zc > .5 && !o.adosado) [-1, 1].forEach(s => caja(g, s * w * .35, 0, .16, .16, 0, zc, mat.estr));
         return { g };
       }
-      case 'camion': case 'semi': { const c = camion3d(tp === 'semi' ? 13.6 : 5.9), L = tp === 'semi' ? 16.5 : 8.3; c.scale.set(w / L, 1, h / 2.5); c.position.set(-w / 2, 0, 0); g.add(c); return { g }; }
+      case 'camion': case 'semi': {
+        const c = camion3d(tp === 'semi' ? 13.6 : 5.9), L = tp === 'semi' ? 16.5 : 8.3;
+        if (/aves|jaula/i.test(o.nombre || '')) {
+          c.children.forEach(m => { if (m.isMesh && m.position.x < (tp === 'semi' ? 13.6 : 5.9) + .1 && m.position.y > 1) m.visible = false; });
+          const tj = lienzo(256, 128, (cc) => { cc.fillStyle = '#d9d4c6'; cc.fillRect(0, 0, 256, 128); cc.strokeStyle = '#8f887a'; cc.lineWidth = 4; for (let x = 0; x <= 256; x += 32) { cc.beginPath(); cc.moveTo(x, 0); cc.lineTo(x, 128); cc.stroke(); } for (let y = 0; y <= 128; y += 21) { cc.beginPath(); cc.moveTo(0, y); cc.lineTo(256, y); cc.stroke(); } });
+          tj.repeat.set(2, 2); const jm = new T3.MeshStandardMaterial({ map: tj, roughness: .8 });
+          const caj = new T3.Mesh(new T3.BoxGeometry(5.8, 2.3, 2.4), jm); caj.position.set(2.95, 2.25, 0); caj.castShadow = true; c.add(caj);
+        }
+        c.scale.set(w / L, 1, h / 2.5); c.position.set(-w / 2, 0, 0); g.add(c); return { g };
+      }
       case 'camioneta': case 'auto': {
         const m = S1(col, { roughness: .35, metalness: .3 }); caja(g, 0, 0, w, h, .3, alto * .42, m);
         caja(g, tp === 'auto' ? -w * .05 : w * .14, 0, w * (tp === 'auto' ? .5 : .3), h * .9, .3 + alto * .42, alto * .45, mat.vidrioO);
@@ -480,7 +548,7 @@ const Vista3D = (() => {
     }
     G.raiz = new T3.Group(); escena.add(G.raiz);
     ['base', 'techo', 'ofi', 'flecha'].forEach(k => { G[k] = new T3.Group(); G.raiz.add(G[k]); });
-    grupos.clear(); cintas.length = 0; arboles.length = 0; lotes = {}; azar = 7;
+    grupos.clear(); cintas.length = 0; arboles.length = 0; aves.length = 0; lotes = {}; azar = 7;
     const objs = S.objs.filter(o => TIPOS[o.tipo]);
     /* extensión y luz */
     const ed = objs.filter(o => TIPOS[o.tipo].capa >= 1 && TIPOS[o.tipo].d3 !== 'nada' && o.tipo !== 'alameda');
@@ -503,7 +571,7 @@ const Vista3D = (() => {
     }
     G.raiz.updateMatrixWorld(true);
     /* los cajones se volcaron con coordenadas de mundo */
-    volcarCajones(); arbolesVolcar();
+    volcarCajones(); arbolesVolcar(); avesVolcar();
     /* rótulos */
     capaEtq.innerHTML = ''; etqs = [];
     objs.filter(o => (TIPOS[o.tipo].capa === 1 && o.verNombre !== false) || ['playon', 'estacionamiento'].includes(o.tipo)).forEach(o => {
@@ -536,6 +604,18 @@ const Vista3D = (() => {
   /* ---------- vistas de cámara ---------- */
   function vistaDatos(k) {
     const { x, y, r } = centro;
+    if (k === 'faena') {
+      const fz = S.objs.filter(o => /zona (sucia|limpia)|recepción de jaulas/i.test(o.nombre || '') && ALTO_SALA[o.tipo] || /recepción de jaulas/i.test(o.nombre || '') && o.tipo === 'tinglado');
+      if (fz.length) { const bb = fz.map(cajaDe).reduce((a, q) => [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[2]), Math.max(a[3], q[3])]); const fx = (bb[0] + bb[2]) / 2, fy = (bb[1] + bb[3]) / 2, rr = Math.max(bb[2] - bb[0], bb[3] - bb[1]) / 2;
+        return { p: [fx + rr * .25, rr * .7, fy + rr * .95], t: [fx, 0, fy], corte: true, ofi: false }; }
+    }
+    if (k === 'oficinas') {
+      const of = S.objs.filter(o => o.nivel === 'PA' && ALTO_SALA[o.tipo]).sort((a, b) => (/control/i.test(b.nombre || '') - /control/i.test(a.nombre || '')) || b.w * b.h - a.w * a.h)[0];
+      if (of) { const cm = S.objs.filter(o => o.tipo === 'camion'), tx = cm.length ? cm.reduce((a, o) => a + o.x, 0) / cm.length : centro.x, ty = cm.length ? cm.reduce((a, o) => a + o.y, 0) / cm.length : centro.y;
+        let dx = tx - of.x, dy = ty - of.y; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+        const b = cajaDe(of), px = of.x - dx * Math.min(b[2] - b[0], b[3] - b[1]) * .3, py = of.y - dy * Math.min(b[2] - b[0], b[3] - b[1]) * .3;
+        return { p: [px, NPT_PA + 1.65, py], t: [px + dx * 20, NPT_PA - 2, py + dy * 20], corte: false, ofi: true, fov: 72 }; }
+    }
     if (k === 'aerea') return { p: [x, r * 2.35, y + .01], t: [x, 0, y], corte: null };
     if (k === 'interior') return { p: [x + r * .5, r * 1.2, y + r * 1.15], t: [x, 0, y - r * .05], corte: true, ofi: false };
     if (k === 'fachada') {
@@ -554,15 +634,16 @@ const Vista3D = (() => {
     }
     return { p: [x + r * 1.0, r * 1.2, y + r * 1.65], t: [x, 0, y + r * .05], corte: false, ofi: true };
   }
-  function marcarVista(k) { vistaAct = k; document.querySelectorAll('#vistas3d button[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === k)); }
+  function marcarVista(k) { if (!k && vistaAct === 'oficinas') { cam.fov = cam.aspect < 1 ? 52 : 42; cam.updateProjectionMatrix(); ctl.minDistance = 4; } vistaAct = k; document.querySelectorAll('#vistas3d button[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === k)); }
   function irVista(k, inst) {
     const v = vistaDatos(k); marcarVista(k);
     if (v.corte !== null && v.corte !== corte) ponerCorte(v.corte);
     if (v.ofi != null) { verOfi = v.ofi; }
+    cam.fov = v.fov || (cam.aspect < 1 ? 52 : 42); cam.updateProjectionMatrix(); ctl.minDistance = v.fov ? .3 : 4;
     sinc();
     const est = cam.aspect < 1 ? 1.75 - cam.aspect * .75 : 1;
     const t = new T3.Vector3(v.t[0], v.t[1], v.t[2]), p = new T3.Vector3(v.p[0], v.p[1], v.p[2]);
-    if (k !== 'fachada') p.sub(t).multiplyScalar(est).add(t);
+    if (k !== 'fachada' && k !== 'oficinas') p.sub(t).multiplyScalar(est).add(t);
     if (inst || quieto) { cam.position.copy(p); ctl.target.copy(t); ctl.update(); sucio = 2; return; }
     vuelo = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, ini: performance.now(), dur: 1400 };
   }
@@ -611,7 +692,7 @@ const Vista3D = (() => {
       e.el.style.transform = `translate(${(x - e.w / 2).toFixed(1)}px,${(y - e.h).toFixed(1)}px)`;
     });
   }
-  function medir() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h || !R3) return; R3.setSize(w, h); cam.aspect = w / h; cam.fov = w / h < 1 ? 52 : 42; cam.updateProjectionMatrix(); etqs.forEach(e => e.w = 0); sucio = 2; }
+  function medir() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h || !R3) return; R3.setSize(w, h); cam.aspect = w / h; if (vistaAct !== 'oficinas') cam.fov = w / h < 1 ? 52 : 42; cam.updateProjectionMatrix(); etqs.forEach(e => e.w = 0); sucio = 2; }
   const visible3 = () => !$('#vista-3d').hidden;
   let tRef = 0;
   function mostrar() {

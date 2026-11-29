@@ -11,7 +11,7 @@ def rep(a, b, n=1):
 i = src.index('<script>'); js = src[i + len('<script>'):src.rindex('</script>')]
 # diseño de arranque: la versión ordenada de tu diseño grande
 a = js.index('const DISENO_V2 = '); b = js.index('\n', a)
-v4 = open(f'{REPO}/datos/ampliacion-de-planta-v4.json', encoding='utf-8').read().replace('<', '\\u003c')
+v4 = open(f'{REPO}/datos/ampliacion-de-planta-v5.json', encoding='utf-8').read().replace('<', '\\u003c')
 js = js[:a] + 'const DISENO_V2 = ' + v4 + ';' + js[b:]
 rep("/*LOGO*/", "/*LOGO*/\nconst BRAND = { rojo: '#af1e24', rojoOsc: '#9f1c1b', negro: '#090a09' }; /* valores presentes en los SVG del logo; validar con el manual */")
 rep("  nivel: 'todo', grilla: true, iman: true,", "  nivel: 'todo', grilla: true, iman: true, capas: { flujo: true, equipo: true, veh: true, cotas: true, rot: true }, foco: new Set(), insp: 'editar',")
@@ -57,10 +57,12 @@ rep("$('#t-grilla').onclick = e => { S.grilla = !S.grilla; e.currentTarget.setAt
 rep("$('#t-iman').onclick = e => { S.iman = !S.iman; e.currentTarget.setAttribute('aria-pressed', S.iman); aviso(S.iman ? 'Imán activado: 0,5 m y 15°' : 'Imán desactivado'); };\n", "")
 rep("  if (v !== '2d') Vista3D.mostrar();", "  if (v !== '2d') Vista3D.mostrar(); else Vista3D.ocultar();")
 rep("<small>Tu diseño con faena, cámaras, balanzas, carga, lavado, playón y Calle Nueva, alineado en grilla.</small>", "<small>Tu diseño grande, ordenado en grilla: faena, salones, cámaras, balanzas, carga, lavado, calles y estacionamiento.</small>")
-rep("planta-borrador-v2", "planta-borrador-v3", 3)
+rep("planta-borrador-v2", "planta-borrador-v4", 3)
 rep("`fill:${c}`);\n    },\n    texto:", "`fill:${c}`) + `<line x1=\"${f3(-w / 2 + .2)}\" y1=\"0\" x2=\"${f3(w / 2 - hd)}\" y2=\"0\" class=\"anim\" style=\"stroke:#ffffff;stroke-width:2;stroke-dasharray:5 17;opacity:.85\"/>`;\n    },\n    texto:")
 rep("$('#logo').innerHTML = logoSVG('h', '#d3262b', '#ffffff', '#e23a3f');", "$('#logo').innerHTML = logoSVG('h', BRAND.rojo, BRAND.negro, BRAND.rojoOsc);\nleyenda(); ponerAnim(animando);")
-rep("  if (!ok) cargarDatos(JSON.parse(JSON.stringify(DISENO_V2)), 'ampliacion-v2');\n  $('#estado').textContent = ok ? 'Borrador recuperado' : 'Ampliación ordenada';", "  if (!ok) cargarDatos(JSON.parse(JSON.stringify(DISENO_V2)), 'ampliacion-v4');\n  $('#estado').textContent = ok ? 'Borrador recuperado' : 'Versión ordenada';")
+rep("  if (!ok) cargarDatos(JSON.parse(JSON.stringify(DISENO_V2)), 'ampliacion-v2');\n  $('#estado').textContent = ok ? 'Borrador recuperado' : 'Ampliación ordenada';", "  if (!ok) cargarDatos(JSON.parse(JSON.stringify(DISENO_V2)), 'ampliacion-v5');\n  $('#estado').textContent = ok ? 'Borrador recuperado' : 'Versión ordenada';")
+rep("  subestacion: { n: 'Subestación'", "  arco:        { n: 'Arco sanitario', cat: 'exterior', w: 5, h: 1.2, alto: 4.5, c: '--f4', capa: 2, d3: 'arco', et: 1 },\n  pileta:      { n: 'Pileta de efluentes', cat: 'exterior', w: 8, h: 4, alto: 1.2, c: '--f4', capa: 2, d3: 'pileta' },\n  subestacion: { n: 'Subestación'")
+rep("    subestacion: (w, h) =>", "    arco: (w, h, c) => RC(w, h * 2.5, `fill:${c};fill-opacity:.15`) + R(-w / 2 - .15, -.15, .3, .3, 'fill:var(--muro)') + R(w / 2 - .15, -.15, .3, .3, 'fill:var(--muro)') + Ln(-w / 2, 0, w / 2, 0, `stroke:${c};stroke-width:2;stroke-dasharray:4 3`),\n    pileta: (w, h, c) => RC(w, h, `fill:var(--hormigon);stroke:var(--muro);stroke-width:1.4`) + RC(Math.max(w - .5, 0), Math.max(h - .5, 0), `fill:${c};fill-opacity:.35;stroke:${c};stroke-width:1`),\n    subestacion: (w, h) =>")
 # motor 3D nuevo y módulos
 a = js.index('/* ============================================================\n   VISTA 3D'); b = js.index('/* ============================================================\n   Arranque')
 js = js[:a] + open(os.path.join(H, 'v3d.js'), encoding='utf-8').read() + '\n' + open(os.path.join(H, 'extra.js'), encoding='utf-8').read() + '\n' + js[b:]
