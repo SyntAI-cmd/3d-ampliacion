@@ -68,6 +68,8 @@ for y in range(18, 98, 5):
     for x in (120.3, 127.4):
         if (k * 7) % 10 < 6: nuevo('auto', x, y + .25, 4.3, 1.8, 'Auto', c=cols[k % len(cols)], alto=1.5)
         k += 1
+# 11. El supervisor de planta alta estaba fuera de la oficina, parado sobre el techo de balanzas
+O['v2-137'].update(x=88.0, y=29.6, rot=90)
 d['objs'] = [o for o in d['objs'] if o['id'] in O]
 json.dump(d, open('datos/ampliacion-de-planta-v5.json', 'w'), ensure_ascii=False)
 print(len(d['objs']), 'elementos')

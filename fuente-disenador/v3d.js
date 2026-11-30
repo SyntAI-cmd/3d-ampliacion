@@ -563,6 +563,7 @@ const Vista3D = (() => {
     const ofisPA = objs.filter(o => o.nivel === 'PA' && ALTO_SALA[o.tipo]).map(cajaDe);
     for (const o of ordenados()) {
       if (!TIPOS[o.tipo] || (S.nivel === 'PB' && o.nivel === 'PA')) continue;
+      if (o.nivel === 'PA' && TIPOS[o.tipo].d3 === 'persona' && !ofisPA.some(q => dentroDe([o.x, o.y], q))) continue; /* nadie fuera de una oficina en planta alta */
       const bajo = o.nivel !== 'PA' && ALTO_SALA[o.tipo] && ofisPA.some(q => dentroDe([o.x, o.y], q));
       const r = construirObj(o, objs, bajo); if (!r) continue;
       r.g.userData.id = o.id;
@@ -616,6 +617,19 @@ const Vista3D = (() => {
         const b = cajaDe(of), px = of.x - dx * Math.min(b[2] - b[0], b[3] - b[1]) * .3, py = of.y - dy * Math.min(b[2] - b[0], b[3] - b[1]) * .3;
         return { p: [px, NPT_PA + 1.65, py], t: [px + dx * 20, NPT_PA - 2, py + dy * 20], corte: false, ofi: true, fov: 72 }; }
     }
+    if (k === 'ofiplanta') { /* desde la oficina elevada, mirando la planta de producción lindera */
+      const ofs = S.objs.filter(o => o.nivel === 'PA' && ALTO_SALA[o.tipo]);
+      let mejor = null;
+      ofs.forEach(of => { const a = cajaDe(of); S.objs.filter(o => o.nivel !== 'PA' && ALTO_SALA[o.tipo] && o.tipo !== 'camara').forEach(sa => {
+        const b = cajaDe(sa), ox = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oy = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+        if (ox > -1 && oy > -1 && !(ox > 1 && oy > 1)) { const sc = sa.w * sa.h + (/control/i.test(of.nombre || '') ? 5000 : 0); if (!mejor || sc > mejor.sc) mejor = { of, sa, a, b, sc }; } }); });
+      if (mejor) {
+        const { a, b } = mejor, cx = (Math.max(a[0], b[0]) + Math.min(a[2], b[2])) / 2, cy = (Math.max(a[1], b[1]) + Math.min(a[3], b[3])) / 2;
+        let dx = (b[0] + b[2]) / 2 - cx, dy = (b[1] + b[3]) / 2 - cy; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+        const px = cx + dx * 0.6, py = cy + dy * 0.6;
+        return { p: [px, NPT_PA + 1.9, py], t: [px + dx * 13, 0.4, py + dy * 13], corte: true, ofi: true, fov: 70 };
+      }
+    }
     if (k === 'aerea') return { p: [x, r * 2.35, y + .01], t: [x, 0, y], corte: null };
     if (k === 'interior') return { p: [x + r * .5, r * 1.2, y + r * 1.15], t: [x, 0, y - r * .05], corte: true, ofi: false };
     if (k === 'fachada') {
@@ -634,7 +648,7 @@ const Vista3D = (() => {
     }
     return { p: [x + r * 1.0, r * 1.2, y + r * 1.65], t: [x, 0, y + r * .05], corte: false, ofi: true };
   }
-  function marcarVista(k) { if (!k && vistaAct === 'oficinas') { cam.fov = cam.aspect < 1 ? 52 : 42; cam.updateProjectionMatrix(); ctl.minDistance = 4; } vistaAct = k; document.querySelectorAll('#vistas3d button[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === k)); }
+  function marcarVista(k) { if (!k && (vistaAct === 'oficinas' || vistaAct === 'ofiplanta')) { cam.fov = cam.aspect < 1 ? 52 : 42; cam.updateProjectionMatrix(); ctl.minDistance = 4; } vistaAct = k; document.querySelectorAll('#vistas3d button[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === k)); }
   function irVista(k, inst) {
     const v = vistaDatos(k); marcarVista(k);
     if (v.corte !== null && v.corte !== corte) ponerCorte(v.corte);
@@ -643,7 +657,7 @@ const Vista3D = (() => {
     sinc();
     const est = cam.aspect < 1 ? 1.75 - cam.aspect * .75 : 1;
     const t = new T3.Vector3(v.t[0], v.t[1], v.t[2]), p = new T3.Vector3(v.p[0], v.p[1], v.p[2]);
-    if (k !== 'fachada' && k !== 'oficinas') p.sub(t).multiplyScalar(est).add(t);
+    if (k !== 'fachada' && k !== 'oficinas' && k !== 'ofiplanta') p.sub(t).multiplyScalar(est).add(t);
     if (inst || quieto) { cam.position.copy(p); ctl.target.copy(t); ctl.update(); sucio = 2; return; }
     vuelo = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, ini: performance.now(), dur: 1400 };
   }
@@ -692,7 +706,7 @@ const Vista3D = (() => {
       e.el.style.transform = `translate(${(x - e.w / 2).toFixed(1)}px,${(y - e.h).toFixed(1)}px)`;
     });
   }
-  function medir() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h || !R3) return; R3.setSize(w, h); cam.aspect = w / h; if (vistaAct !== 'oficinas') cam.fov = w / h < 1 ? 52 : 42; cam.updateProjectionMatrix(); etqs.forEach(e => e.w = 0); sucio = 2; }
+  function medir() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h || !R3) return; R3.setSize(w, h); cam.aspect = w / h; if (vistaAct !== 'oficinas' && vistaAct !== 'ofiplanta') cam.fov = w / h < 1 ? 52 : 42; cam.updateProjectionMatrix(); etqs.forEach(e => e.w = 0); sucio = 2; }
   const visible3 = () => !$('#vista-3d').hidden;
   let tRef = 0;
   function mostrar() {
